@@ -1,33 +1,32 @@
-import asyncio
-import json
-from playwright.async_api import async_playwright
+import subprocess
 import argparse
+import os
 
-async def run_axe_scan(url):
+def run_axe_scan(url: str, file_path: str):
     """
-    Runs an Axe accessibility scan on the given URL.
+    Runs an Axe accessibility scan on the given URL
+    by calling a node script.
 
     Args:
         url (str): The URL to scan.
+        file_path (str): The path to save the results to.
     """
-    async with async_playwright() as p:
-        browser = await p.chromium.launch()
-        page = await browser.new_page()
-        await page.goto(url)
+    # Get the absolute path to the runner script
+    runner_path = os.path.join(os.path.dirname(__file__), 'axe_runner.js')
 
-        # Inject the Axe script
-        await page.add_script_tag(path='node_modules/axe-core/axe.min.js')
+    # Run the Axe runner command
+    command = ['node', runner_path, url, file_path]
+    result = subprocess.run(command, capture_output=True, text=True)
 
-        # Run the scanner
-        results = await page.evaluate('axe.run()')
+    if result.returncode != 0:
+        print(f"Error running Axe scan for {url}:")
+        print(result.stdout)
+        print(result.stderr)
 
-        await browser.close()
-
-        with open('axe_results.json', 'w') as f:
-            json.dump(results, f, indent=2)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('url')
     args = parser.parse_args()
-    asyncio.run(run_axe_scan(args.url))
+
+    run_axe_scan(args.url, 'axe_results.json')

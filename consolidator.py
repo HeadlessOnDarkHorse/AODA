@@ -1,10 +1,10 @@
 import json
 import csv
-import subprocess
+import execjs
 
 def xpath_to_css(xpath):
     """
-    Converts an XPath to a CSS selector using the xpath_converter.js script.
+    Converts an XPath to a CSS selector using the xpath-to-css library.
 
     Args:
         xpath (str): The XPath to convert.
@@ -13,9 +13,14 @@ def xpath_to_css(xpath):
         str: The CSS selector.
     """
     try:
-        result = subprocess.run(['node', 'xpath_converter.js', xpath], capture_output=True, text=True, check=True)
-        return result.stdout.strip()
-    except subprocess.CalledProcessError as e:
+        context = execjs.compile("""
+            const xpathToCss = require('xpath-to-css');
+            function convert(xpath) {
+                return xpathToCss(xpath);
+            }
+        """)
+        return context.call("convert", xpath)
+    except Exception as e:
         print(f"Could not convert XPath to CSS selector: {xpath} - {e}")
         return xpath
 
